@@ -1,0 +1,10 @@
+{
+ "cabeca": [
+  "./modelos/cabeca.glb"
+ ],
+ "corpo": [
+  "./modelos/corpo.glb",
+  "./modelos/asas.glb",
+  "./modelos/pelos.glb"
+ ]
+}
