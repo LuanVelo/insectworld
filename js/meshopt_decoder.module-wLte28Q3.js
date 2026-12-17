@@ -4458,7 +4458,7 @@ vec3 cat(sampler2D s, vec2 uv){ ivec2 z=textureSize(s,0); vec2 p=uv*vec2(z)-.5, 
 #define TAPS 7
 #define CRESCE 1.8
 #endif
- in vec2 v; out vec4 o; uniform sampler2D a,b,c; uniform float zera, teto, tetoMov, foco, lente, sem;
+ in vec2 v; out vec4 o; uniform sampler2D a,b,c; uniform float zera, teto, tetoMov, foco, lente, sem, camMov;
 ${e8}
 float h1(vec2 p){ return fract(52.9829189*fract(dot(p+5.588238*mod(sem,64.),vec2(.06711056,.00583715)))); }
 void main(){ vec2 px=1./vec2(textureSize(b,0)); vec3 n=min(texture(b,v).rgb,vec3(24.)); if(zera>.5){ o=vec4(n,1.); return; }
@@ -4474,7 +4474,8 @@ void main(){ vec2 px=1./vec2(textureSize(b,0)); vec3 n=min(texture(b,v).rgb,vec3
   bool mov=L>.004; vec2 q=v+m; float h=texture(a,v).a, len=mod(h,256.), tm=floor(h/256.);
   if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.)))){ o=vec4(n,1.); return; }
   vec3 H=texture(a,v).rgb; if(mov){ H=cat(a,q); len=mod(texture(a,q).a,256.); }
-  if(mov||tm>.5) H=max(caixa(H,mn,mx),vec3(0.));
+  // fundo vazio com a camera andando: sem geometria nao ha de onde reprojetar, entao segue a imagem atual (senao ficam fantasmas do brilho que passou)
+  if(mov||tm>.5||(camMov>.5&&zc<=0.)) H=max(caixa(H,mn,mx),vec3(0.));
   if(mov){ len=min(len+1.,tetoMov); tm=6.; } else { if(tm>5.5) len=min(len,5.); len=min(len+1.,teto); tm=max(tm-1.,0.); }
   o=vec4(mix(H,n,1./len),len+256.*tm); }`,n8=`precision highp float; in vec2 v; out vec4 o; uniform sampler2D a; uniform vec2 px; uniform float lim;
 void main(){ vec3 c=texture(a,v).rgb*4.; c+=texture(a,v+px*vec2(1,1)).rgb+texture(a,v+px*vec2(-1,1)).rgb+texture(a,v+px*vec2(1,-1)).rgb+texture(a,v+px*vec2(-1,-1)).rgb; c/=8.;

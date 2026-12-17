@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR" data-assets="assets/joaninha/">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joaninha, insect world</title>
+<meta name="description" content="A fêmea da joaninha (Cycloneda sanguinea) em 3D com detalhe extremo. Gire, aproxime e veja o verniz dos élitros, o pronoto branco e preto, olhos, antenas e pés de perto.">
+<meta property="og:title" content="Joaninha em 3D"><meta property="og:description" content="A fêmea da joaninha (Cycloneda sanguinea) em 3D com detalhe extremo. Gire, aproxime e veja o verniz dos élitros, o pronoto branco e preto, olhos, antenas e pés de perto.">
+<meta name="claude:search" content="Interactive 3D viewer of a female lady beetle (Cycloneda sanguinea, joaninha) in extreme close-up detail, with glossy red spotted elytra, black pronotum with white margins, compound eyes, clubbed antennae, hatchet-shaped palps and adhesive feet. Drag to rotate, scroll to zoom, and pick views such as elytra, pronotum, eye or foot. Dark full-screen page, like a macro photography specimen viewer.">
+<link rel="icon" href="./js/icone-BxCuezWG.svg">
+<style>@view-transition{navigation:auto}</style>
+  <script type="module" crossorigin src="./js/joaninha-DmhXn4Jg.js"></script>
+  <link rel="modulepreload" crossorigin href="./js/base-CwiiXYc2.js">
+  <link rel="modulepreload" crossorigin href="./js/meshopt_decoder.module-wLte28Q3.js">
+  <link rel="stylesheet" crossorigin href="./js/base-Bm4bhBqP.css">
+  <link rel="stylesheet" crossorigin href="./js/meshopt_decoder-nBIFJ6ne.css">
+</head>
+<body>
+<canvas id="c" aria-label="Joaninha em 3D. Arraste para girar, role para aproximar."></canvas>
+<img id="foto" src="./js/joaninha-BJXfn4vU.webp" alt="" fetchpriority="high" decoding="sync">
+<script>
+// ao trocar a nitidez, a nova pagina comeca com a ultima imagem e a mesma camera
+try { window.__troca = JSON.parse(sessionStorage.getItem('troca')); sessionStorage.removeItem('troca'); } catch {}
+{ const f = document.getElementById('foto'); if (window.__troca) { f.className = 'cheia'; f.src = __troca.img; } else if (location.hash) f.remove(); }
+</script>
+<a class="marca" href="./" aria-label="insect world, voltar à escolha de insetos"><img src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3e%3cg%20fill='%23fff'%3e%3ccircle%20cx='16'%20cy='6.2'%20r='2.7'/%3e%3cellipse%20cx='16'%20cy='13'%20rx='3.1'%20ry='3.4'/%3e%3cellipse%20cx='16'%20cy='23.4'%20rx='3.9'%20ry='6.4'/%3e%3c/g%3e%3cpath%20d='M13.4%2011.2%206.5%205M13%2013.2H4.5M13.4%2015.2%206.5%2022.5M18.600%2011.200%2025.500%205M19%2013.200H27.500M18.600%2015.200%2025.500%2022.500'%20fill='none'%20stroke='%23fff'%20stroke-width='1.5'%20stroke-linecap='round'/%3e%3c/svg%3e" alt="" width="30" height="30"><span>insect world</span></a>
+<button id="nitidez" class="vidro" role="switch" aria-label="Nitidez máxima: 77 MB, sem movimento">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1zM16 8 2 22M17.5 15H9"/></svg>
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8z"/></svg>
+</button>
+<h1 class="nome"><span class="comum">Joaninha</span><span class="cientifico" lang="la">Cycloneda sanguinea</span></h1>
+<div class="controles">
+<button id="abre" class="vidro" popovertarget="painel">O que ver<b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+<button id="mov" class="vidro"></button>
+</div>
+<div id="painel" class="vidro" popover aria-label="O que ver"></div>
+<div id="escala"><i class="regua"></i><span></span></div>
+<div id="carga" class="vidro" role="progressbar" aria-label="Carregando o modelo" aria-valuemin="0" aria-valuemax="100"><span>Carregando</span></div>
+</body></html>
