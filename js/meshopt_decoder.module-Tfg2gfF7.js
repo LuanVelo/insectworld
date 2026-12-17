@@ -4226,12 +4226,16 @@ void main() {
 precision highp float; precision highp int; precision highp sampler2D;
 #ifdef LEVE
 #define NS 4
+#define NSM 10
 #define DENSO 1.8
 #else
 #define NS 8
+#define NSM 16
 #define DENSO 1.
 #endif
-uniform vec3 uCam; uniform float uPx, uFrame;
+// uMov: 1 enquanto algo se mexe. Ai a luz fica parada e cada quadro ja sai com sombra suave e brilho estavel,
+// porque o historico curto do movimento nao tem quadros suficientes para somar a luz sorteada.
+uniform vec3 uCam; uniform float uPx, uFrame, uMov, uAlc;
 uniform vec3 uL[4], uLT[4], uLB[4], uLE[4], uAmbT, uAmbB; uniform vec2 uLS[4];
 uniform sampler2D uS0, uS1; uniform mat4 uSM0, uSM1; uniform float uSR, uPen;
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -4240,15 +4244,21 @@ float ruido(vec2 f){ return fract(52.9829189*fract(dot(f+5.588238*mod(uFrame,64.
 float hx(vec3 p){ return h33(p).x; }
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(hx(i),hx(i+vec3(1,0,0)),f.x),mix(hx(i+vec3(0,1,0)),hx(i+vec3(1,1,0)),f.x),f.y),mix(mix(hx(i+vec3(0,0,1)),hx(i+vec3(1,0,1)),f.x),mix(hx(i+vec3(0,1,1)),hx(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float sombra1(sampler2D s, mat4 m, vec3 P, float sig, float bias, float rnd){
+float sombra1(sampler2D s, mat4 m, vec3 P, float sig, float bias, float rnd, float ls){
   vec3 q=(m*vec4(P,1.)).xyz; if(any(greaterThan(abs(q.xy-.5),vec2(.499)))) return 1.;
-  float a=rnd*6.2831853, t=0.; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));
-  for(int i=0;i<NS;i++){ float fi=float(i)+.5; float th=fi*2.3999632; vec2 o=r*vec2(cos(th),sin(th))*sqrt(fi/float(NS))*uPen;
+  float a=rnd*6.2831853, t=0.; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); float pen=uPen; int ns=NS;
+  if(uMov>.5){ // penumbra pela distancia ate quem faz sombra (o mesmo que somar a luz sorteada, num quadro so)
+    float rs=min(ls*1.2,.12*uAlc)/uAlc, db=0., nb=0.;                // limites relativos ao mapa: vale em qualquer escala de modelo
+    for(int i=0;i<6;i++){ float fi=float(i)+.5, th=fi*2.3999632; vec2 o=r*vec2(cos(th),sin(th))*sqrt(fi/6.)*rs;
+      float d=(q.z-textureLod(s,q.xy+o,0.).r)*uSR-bias; if(d>0.){ db+=d; nb++; } }
+    if(nb<.5) return 1.;
+    pen=max(uPen,min(db/nb*ls,.12*uAlc)/uAlc); ns=NSM; }
+  for(int i=0;i<16;i++){ if(i>=ns) break; float fi=float(i)+.5; float th=fi*2.3999632; vec2 o=r*vec2(cos(th),sin(th))*sqrt(fi/float(ns))*pen;
     float d=(q.z-textureLod(s,q.xy+o,0.).r)*uSR-bias; t+=exp(-max(d,0.)*sig*DENSO); }
-  return t/float(NS); }
-vec4 sombras(vec3 P, float sig, float bias, float rnd){ return vec4(sombra1(uS0,uSM0,P,sig,bias,rnd),1.,sombra1(uS1,uSM1,P,sig,bias,rnd),1.); }
+  return t/float(ns); }
+vec4 sombras(vec3 P, float sig, float bias, float rnd){ return vec4(sombra1(uS0,uSM0,P,sig,bias,rnd,(uLS[0].x+uLS[0].y)*.5),1.,sombra1(uS1,uSM1,P,sig,bias,rnd,(uLS[2].x+uLS[2].y)*.5),1.); }
 // reflexo dos softboxes para uma direcao e rugosidade
-vec3 estudio(vec3 R, float r, vec4 sh, float ao){
+vec3 estudio(vec3 R, float r, vec4 sh, float ao){ r=min(r+.05*uMov,1.);   // em movimento o reflexo fica um pouco mais difuso: sem pontinhos piscando
   vec3 c=mix(uAmbB,uAmbT,R.y*.5+.5)*ao;
   for(int i=0;i<4;i++){ float d=dot(R,uL[i]); if(d<=.02) continue;
     vec2 p=abs(vec2(dot(R,uLT[i]),dot(R,uLB[i])))/d; vec2 w=vec2(.025+r*1.15), S=uLS[i];
@@ -4285,7 +4295,7 @@ void main(){
   // --- microrrelevo da cuticula (vira rugosidade quando fica menor que o pixel)
   vec3 g=vec3(0); float poro=0.;
   float s1=antena?.020:.042, s2=antena?.0045:.0085, a1=boca?.10:.30, a2=mix(.26,boca?.16:.07,glo);
-  float k1=1.-smoothstep(s1*.25,s1*.8,foot), k2=1.-smoothstep(s2*.3,s2*.9,foot);
+  float fm=foot*(1.+.6*uMov); float k1=1.-smoothstep(s1*.25,s1*.8,fm), k2=1.-smoothstep(s2*.3,s2*.9,fm);
   if(k1>0.){ vec4 c=cel(vO/s1); float liso=1.-smoothstep(.85,.97,glo); a1*=liso; poro=boca?0.:(1.-smoothstep(.12,.42,c.w))*k1*liso; g+=c.xyz*a1*(1.-smoothstep(.25,.45,c.w))*smoothstep(.02,.16,c.w)*k1; }
   if(k2>0.){ vec4 c=cel(vO/s2); g-=c.xyz*a2*smoothstep(.15,.75,c.w)*k2; }
   if(vUv.x>.5){ // escamas finas, atravessadas no eixo da peca
@@ -4331,7 +4341,7 @@ void main(){
   vec2 ia=floor(p/s+.5), ib=floor(p/s); vec2 qa=p-ia*s, qb=p-(ib+.5)*s; vec2 q,id;
   if(dot(qa,qa)<dot(qb,qb)){q=qa;id=ia;}else{q=qb;id=ib+37.5;}
   vec2 aq=abs(q); float hd=max(dot(aq,vec2(.5,.8660254)),aq.x);      // 0 centro, .5 borda
-  float foot=max(length(ux),length(uy))/uFac; float k=1.-smoothstep(.28,.85,foot); float aa=clamp(foot,.015,.4);
+  float foot=max(length(ux),length(uy))/uFac*(1.+.6*uMov); float k=1.-smoothstep(.28,.85,foot); float aa=clamp(foot,.015,.4);
   float borda=smoothstep(.5-aa*.8-.055,.5-.012,hd)*k;
   float var=h12(id); vec2 desv=(vec2(var,h12(id+9.1))-.5)*.05;
   vec2 cv=q*(1.5+1.6*hd*hd)+desv; vec3 Nf=normalize(N+(T*cv.x+Bt*cv.y)*k*(1.-borda*.6));
@@ -4430,7 +4440,7 @@ void main(){
   o=vec4(c0*cil,clamp(al,0.,1.)); rastro();
 }`,gb=tb+mb+`
 in vec3 vP,vT,vN,vC; in vec4 vM; in vec3 vR; in float vA; out vec4 o; uniform float uLarg;
-void main(){ if(cobre(vR,vA,uLarg,vM.w)<.12+.5*h12(gl_FragCoord.xy+uFrame*1.7)) discard; o=vec4(1.); }`,_b=`precision highp float; in vec3 position; out vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`,e8=`
+void main(){ if(cobre(vR,vA,uLarg,vM.w)<.12+.5*h12(gl_FragCoord.xy+uFrame*1.7*(1.-uMov))) discard; o=vec4(1.); }`,_b=`precision highp float; in vec3 position; out vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`,e8=`
 // traz k para dentro da caixa andando em direcao ao centro: muda a intensidade, nao o tom
 vec3 caixa(vec3 k, vec3 a, vec3 b){ vec3 m=(a+b)*.5, e=(b-a)*.5+1e-4, d=k-m, u=abs(d/e); return m+d/max(1.,max(u.x,max(u.y,u.z))); }
 vec3 cat(sampler2D s, vec2 uv){ ivec2 z=textureSize(s,0); vec2 p=uv*vec2(z)-.5, i=floor(p), f=p-i; vec3 c=vec3(0), lo=vec3(1e3), hi=vec3(0); float W=0.;
